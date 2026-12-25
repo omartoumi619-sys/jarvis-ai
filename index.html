@@ -55,7 +55,7 @@ label{display:flex;align-items:center;gap:6px}
 
 <h2>Demander à JARVIS</h2>
 <form id="demande">
-  <input type="text" id="q" placeholder="heure, date, 12 x 8, blague" aria-label="Ta demande">
+  <input type="text" id="q" placeholder="Écris « aide »" aria-label="Ta demande">
   <button>Envoyer</button>
 </form>
 
@@ -114,8 +114,36 @@ $('cal').onclick=()=>{
   a.href=URL.createObjectURL(new Blob([l.join('\r\n')],{type:'text/calendar'}));
   a.download='planning-jarvis.ics';a.click();
 };
+const lireNotes=()=>{try{return JSON.parse(localStorage.getItem('notes'))||[]}catch(e){return[]}};
 $('demande').onsubmit=e=>{
   e.preventDefault();const m=$('q').value.trim().toLowerCase();if(!m)return;$('q').value='';let r;
+  const aller=(url,msg)=>{dire(msg);location.href=url};
+  const web=encodeURIComponent;
+  if(r=m.match(/^ajoute\s+(?:à\s+)?(\d{1,2})\s*(?:h|:|heures?)\s*(\d{2})?\s+(.+)$/)){
+    if(+r[1]>23||+(r[2]||0)>59)return dire("Cette heure n'existe pas.");
+    taches.push({h:r[1].padStart(2,'0')+':'+(r[2]||'00'),n:r[3],chaque:false,date:jour(),fait:''});garder();afficher();return dire("C'est ajouté à ton planning.");
+  }
+  if(r=m.match(/minuteur.*?(\d+)\s*(s|m|h)?/)){
+    const n=+r[1],u=r[2]||'m',sec=n*(u=='s'?1:u=='h'?3600:60);
+    if(sec>86400)return dire("24 heures au maximum.");
+    setTimeout(()=>dire('Le minuteur est terminé !'),sec*1000);
+    return dire('Minuteur lancé. Garde la page ouverte et l’écran allumé.');
+  }
+  if(r=m.match(/^note\s+(.+)/)){const l=lireNotes();l.push(r[1]);try{localStorage.setItem('notes',JSON.stringify(l))}catch(e){return dire("Je n'arrive pas à enregistrer.")}return dire("C'est noté.")}
+  if(m==='mes notes'){const l=lireNotes();return dire(l.length?l.join('\n'):"Tu n'as pas de notes.")}
+  if(m==='efface mes notes'){try{localStorage.removeItem('notes')}catch(e){}return dire('Tes notes sont effacées.')}
+  if(r=m.match(/^(?:cherche|recherche)\s+(.+)/))return aller('https://www.google.com/search?q='+web(r[1]),'Je cherche.');
+  if(r=m.match(/^(?:itinéraire|va à|aller à)\s+(.+)/))return aller('https://maps.apple.com/?daddr='+web(r[1]),'J’ouvre Plans.');
+  if(r=m.match(/^musique\s+(.+)/))return aller('https://www.youtube.com/results?search_query='+web(r[1]),'J’ouvre YouTube.');
+  if(r=m.match(/^(?:définition|c'est quoi)\s+(.+)/))return aller('https://fr.wikipedia.org/w/index.php?search='+web(r[1]),'J’ouvre Wikipédia.');
+  if(r=m.match(/^traduis\s+(.+)/))return aller('https://translate.google.com/?sl=fr&tl=en&text='+web(r[1]),'J’ouvre la traduction.');
+  if(m.startsWith('météo'))return aller('https://www.google.com/search?q='+web(m),'Voici la météo.');
+  if(r=m.match(/^appelle\s+([\d +]+)$/))return aller('tel:'+r[1].replace(/ /g,''),'Je prépare l’appel.');
+  if(r=m.match(/^sms\s+([\d +]+)$/))return aller('sms:'+r[1].replace(/ /g,''),'J’ouvre Messages.');
+  if(m.includes('pile ou face'))return dire(Math.random()<.5?'Pile !':'Face !');
+  if(/\bdé\b/.test(m))return dire('Le dé donne '+(1+Math.floor(Math.random()*6))+'.');
+  if(m==='aide')return dire('minuteur 10\najoute 17h devoirs\nnote acheter un cahier\nmes notes\ncherche les lions\nitinéraire gare\nmusique piano\ndéfinition volcan\ntraduis bonjour\nmétéo demain\nappelle (numéro)\nsms (numéro)\npile ou face\nlance un dé');
+
   if(r=m.match(/(\d+(?:[.,]\d+)?)\s*([+\-*x×\/÷])\s*(\d+(?:[.,]\d+)?)/)){
     const a=+r[1].replace(',','.'),b=+r[3].replace(',','.'),o=r[2];
     const v=o=='+'?a+b:o=='-'?a-b:(o=='/'||o=='÷')?a/b:a*b;
@@ -126,7 +154,7 @@ $('demande').onsubmit=e=>{
   if(m.includes('date')||m.includes('jour'))return dire('Nous sommes le '+new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.');
   if(m.includes('blague'))return dire('Pourquoi les plongeurs plongent-ils en arrière ? Parce que sinon, ils tombent dans le bateau.');
   if(m.includes('planning')||m.includes('liste'))return $('lire').onclick();
-  dire("Je ne sais pas encore répondre à ça. Essaie : heure, date, 12 x 8, blague, planning.");
+  dire("Je ne sais pas encore répondre à ça. Écris « aide » pour voir ce que je sais faire.");
 };
 document.addEventListener('visibilitychange',afficher);
 afficher();
