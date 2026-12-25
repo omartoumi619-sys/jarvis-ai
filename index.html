@@ -9,60 +9,127 @@
 <title>JARVIS</title>
 <style>
 *{box-sizing:border-box;margin:0}
-html,body{height:100%}
-body{background:#06101f;color:#e6f4ff;font:17px/1.4 system-ui,sans-serif;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)}
-header{text-align:center;padding:16px 0}
-#orbe{width:120px;height:120px;border-radius:50%;margin:0 auto 10px;border:2px solid #49c6ff;background:radial-gradient(circle,#bff0ff,#1677d9 40%,#06101f 72%);box-shadow:0 0 32px #1b8fe0}
+body{background:#06101f;color:#e6f4ff;font:17px/1.4 system-ui,sans-serif;max-width:520px;margin:auto;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 24px)}
+#orbe{width:96px;height:96px;border-radius:50%;margin:0 auto 8px;border:2px solid #49c6ff;background:radial-gradient(circle,#bff0ff,#1677d9 40%,#06101f 72%);box-shadow:0 0 30px #1b8fe0}
 #orbe.parle{animation:p .7s infinite alternate}
-@keyframes p{to{transform:scale(1.1);box-shadow:0 0 56px #49c6ff}}
-h1{font-size:22px;letter-spacing:.2em}
-#chat{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:8px 0}
-#chat p{padding:10px 14px;border-radius:14px;max-width:85%;background:#11233d;white-space:pre-line}
-#chat p.moi{align-self:flex-end;background:#1565b8}
-form{display:flex;gap:8px;padding:10px 0}
-input{flex:1;min-width:0;font-size:17px;padding:12px;border-radius:12px;border:1px solid #2b5380;background:#0c1b31;color:inherit}
-button{font-size:17px;padding:0 16px;border:0;border-radius:12px;background:#49c6ff;color:#06101f;font-weight:600}
+@keyframes p{to{transform:scale(1.1)}}
+h1{text-align:center;font-size:22px;letter-spacing:.2em}
+h2{font-size:18px;margin:22px 0 8px}
+#resume{text-align:center;color:#9cc4e4;margin-top:6px}
+#rep{background:#11233d;border-radius:14px;padding:12px;margin-top:14px;white-space:pre-line}
+form{display:flex;flex-wrap:wrap;gap:8px}
+input,button{font:inherit;font-size:17px;border-radius:12px;padding:11px}
+input{background:#0c1b31;color:inherit;border:1px solid #2b5380;color-scheme:dark;min-width:0}
+input[type=text]{flex:1}
+button{border:0;background:#49c6ff;color:#06101f;font-weight:600}
+.second{background:#17304f;color:#e6f4ff}
+li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #1b3355}
+ul{list-style:none;padding:0}
+li input{width:24px;height:24px}
+li span{flex:1}
+li.fait span{text-decoration:line-through;opacity:.5}
+label{display:flex;align-items:center;gap:6px}
+.rangee{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 </style>
 </head>
 <body>
-<header><div id="orbe"></div><h1>JARVIS</h1></header>
-<div id="chat" aria-live="polite"></div>
-<form id="f"><input id="t" placeholder="Écris une demande" autocomplete="off" aria-label="Ta demande"><button>Envoyer</button></form>
+<div id="orbe"></div>
+<h1>JARVIS</h1>
+<p id="resume"></p>
+<p id="rep" aria-live="polite">Bonjour ! Ajoute tes activités, je les range par heure.</p>
+
+<h2>Ajouter une activité</h2>
+<form id="ajout">
+  <input type="time" id="heure" required aria-label="Heure">
+  <input type="text" id="nom" required placeholder="Ex. : mes devoirs" aria-label="Activité">
+  <label><input type="checkbox" id="chaque" checked> Chaque jour</label>
+  <button>Ajouter</button>
+</form>
+
+<h2>Mon planning</h2>
+<ul id="liste"></ul>
+<div class="rangee">
+  <button type="button" id="lire">Lire ma journée</button>
+  <button type="button" id="cal" class="second">Mettre dans Calendrier</button>
+</div>
+
+<h2>Demander à JARVIS</h2>
+<form id="demande">
+  <input type="text" id="q" placeholder="heure, date, 12 x 8, blague" aria-label="Ta demande">
+  <button>Envoyer</button>
+</form>
+
 <script>
-const chat=document.getElementById('chat'),champ=document.getElementById('t'),orbe=document.getElementById('orbe');
-function ajouter(texte,moi){const p=document.createElement('p');p.textContent=texte;if(moi)p.className='moi';chat.appendChild(p);chat.scrollTop=chat.scrollHeight}
+const $=id=>document.getElementById(id);
+const jour=()=>{const d=new Date();return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')};
+let taches=[];
+try{taches=JSON.parse(localStorage.getItem('planning'))||[]}catch(e){}
+function garder(){try{localStorage.setItem('planning',JSON.stringify(taches))}catch(e){dire("Je n'arrive pas à enregistrer.")}}
 function dire(texte){
-  ajouter(texte);
+  $('rep').textContent=texte;
   if(!window.speechSynthesis)return;
   speechSynthesis.cancel();
   const v=new SpeechSynthesisUtterance(texte);v.lang='fr-FR';
-  v.onstart=()=>orbe.classList.add('parle');v.onend=()=>orbe.classList.remove('parle');
+  v.onstart=()=>$('orbe').classList.add('parle');v.onend=()=>$('orbe').classList.remove('parle');
   speechSynthesis.speak(v);
 }
-function lireTaches(){try{return JSON.parse(localStorage.getItem('taches'))||[]}catch(e){return[]}}
-function garderTaches(l){try{localStorage.setItem('taches',JSON.stringify(l))}catch(e){}}
-function repondre(q){
-  const m=q.toLowerCase();let r;
-  if(m.startsWith('ajoute ')){const l=lireTaches();l.push(q.slice(7));garderTaches(l);return "C'est ajouté."}
-  if(m.includes('efface')){garderTaches([]);return 'La liste est vide.'}
-  if(m.includes('liste')||m.includes('tâche')){const l=lireTaches();return l.length?'Voici ta liste :\n'+l.join('\n'):'Ta liste est vide.'}
-  if(r=m.match(/(-?\d+(?:[.,]\d+)?)\s*([+\-*x×\/÷])\s*(-?\d+(?:[.,]\d+)?)/)){
-    const a=+r[1].replace(',','.'),b=+r[3].replace(',','.'),o=r[2];
-    if((o=='/'||o=='÷')&&b==0)return 'On ne peut pas diviser par zéro.';
-    const x=o=='+'?a+b:o=='-'?a-b:(o=='/'||o=='÷')?a/b:a*b;
-    return 'Le résultat est '+String(Math.round(x*1e6)/1e6).replace('.',',')+'.';
-  }
-  if(m.includes('heure'))return 'Il est '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'.';
-  if(m.includes('date')||m.includes('jour')&&!m.includes('bonjour'))return 'Nous sommes le '+new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.';
-  if(m.includes('bonjour')||m.includes('salut'))return 'Bonjour ! Que puis-je faire pour toi ?';
-  if(m.includes('blague'))return 'Pourquoi les plongeurs plongent-ils en arrière ? Parce que sinon, ils tombent dans le bateau.';
-  return "Je ne sais pas encore répondre à ça. Essaie : l'heure, la date, 12 x 8, ajoute faire mes devoirs, ma liste, efface la liste, une blague.";
+const fait=t=>t.chaque?t.fait===jour():!!t.fait;
+function afficher(){
+  taches.sort((a,b)=>a.h.localeCompare(b.h));
+  $('liste').textContent='';
+  taches.forEach(t=>{
+    const li=document.createElement('li'),c=document.createElement('input'),s=document.createElement('span'),x=document.createElement('button');
+    c.type='checkbox';c.checked=fait(t);c.setAttribute('aria-label','Fait : '+t.n);
+    c.onchange=()=>{t.fait=c.checked?jour():'';garder();afficher()};
+    s.textContent=t.h+'  '+t.n+(t.chaque?' (chaque jour)':'');
+    x.textContent='✕';x.className='second';x.setAttribute('aria-label','Supprimer '+t.n);
+    x.onclick=()=>{if(x.textContent==='✕'){x.textContent='Supprimer ?';return}taches=taches.filter(y=>y!==t);garder();afficher()};
+    if(fait(t))li.className='fait';
+    li.append(c,s,x);$('liste').appendChild(li);
+  });
+  const reste=taches.filter(t=>!fait(t)).length;
+  $('resume').textContent=taches.length?reste+' activité(s) à faire':'Ton planning est vide';
 }
-document.getElementById('f').onsubmit=e=>{
-  e.preventDefault();const q=champ.value.trim();if(!q)return;
-  champ.value='';ajouter(q,true);dire(repondre(q));
+$('ajout').onsubmit=e=>{
+  e.preventDefault();const n=$('nom').value.trim();if(!n)return;
+  taches.push({h:$('heure').value,n,chaque:$('chaque').checked,date:jour(),fait:''});
+  garder();afficher();dire("C'est ajouté.");$('nom').value='';
 };
-ajouter("Bonjour, je suis JARVIS. Demande-moi l'heure, un calcul ou une blague.");
+$('lire').onclick=()=>{
+  const r=taches.filter(t=>!fait(t));
+  dire(r.length?'Il te reste :\n'+r.map(t=>'À '+t.h.replace(':',' h ')+', '+t.n).join('.\n'):"Tu n'as rien à faire pour le moment.");
+};
+$('cal').onclick=()=>{
+  if(!taches.length)return dire('Ajoute d’abord une activité.');
+  const propre=s=>s.replace(/[\\;,]/g,'\\$&');
+  const l=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//JARVIS//FR'];
+  taches.forEach((t,i)=>{
+    const debut=(t.chaque?jour():t.date)+'T'+t.h.replace(':','')+'00';
+    l.push('BEGIN:VEVENT','UID:jarvis-'+t.date+'-'+t.h.replace(':','')+'-'+i,'DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),'DTSTART:'+debut,'DURATION:PT30M','SUMMARY:'+propre(t.n));
+    if(t.chaque)l.push('RRULE:FREQ=DAILY');
+    l.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+propre(t.n),'TRIGGER:PT0S','END:VALARM','END:VEVENT');
+  });
+  l.push('END:VCALENDAR');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([l.join('\r\n')],{type:'text/calendar'}));
+  a.download='planning-jarvis.ics';a.click();
+};
+$('demande').onsubmit=e=>{
+  e.preventDefault();const m=$('q').value.trim().toLowerCase();if(!m)return;$('q').value='';let r;
+  if(r=m.match(/(\d+(?:[.,]\d+)?)\s*([+\-*x×\/÷])\s*(\d+(?:[.,]\d+)?)/)){
+    const a=+r[1].replace(',','.'),b=+r[3].replace(',','.'),o=r[2];
+    const v=o=='+'?a+b:o=='-'?a-b:(o=='/'||o=='÷')?a/b:a*b;
+    return dire(isFinite(v)?'Le résultat est '+String(Math.round(v*1e6)/1e6).replace('.',',')+'.':'On ne peut pas diviser par zéro.');
+  }
+  if(m.includes('heure'))return dire('Il est '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'.');
+  if(m.includes('bonjour')||m.includes('salut'))return dire('Bonjour ! Que puis-je faire pour toi ?');
+  if(m.includes('date')||m.includes('jour'))return dire('Nous sommes le '+new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.');
+  if(m.includes('blague'))return dire('Pourquoi les plongeurs plongent-ils en arrière ? Parce que sinon, ils tombent dans le bateau.');
+  if(m.includes('planning')||m.includes('liste'))return $('lire').onclick();
+  dire("Je ne sais pas encore répondre à ça. Essaie : heure, date, 12 x 8, blague, planning.");
+};
+document.addEventListener('visibilitychange',afficher);
+afficher();
 </script>
 </body>
 </html>
