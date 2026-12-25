@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="JARVIS">
+<title>JARVIS</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:#06101f;color:#e6f4ff;font:17px/1.4 system-ui,sans-serif;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 16px env(safe-area-inset-bottom)}
+header{text-align:center;padding:16px 0}
+#orbe{width:120px;height:120px;border-radius:50%;margin:0 auto 10px;border:2px solid #49c6ff;background:radial-gradient(circle,#bff0ff,#1677d9 40%,#06101f 72%);box-shadow:0 0 32px #1b8fe0}
+#orbe.parle{animation:p .7s infinite alternate}
+@keyframes p{to{transform:scale(1.1);box-shadow:0 0 56px #49c6ff}}
+h1{font-size:22px;letter-spacing:.2em}
+#chat{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:8px 0}
+#chat p{padding:10px 14px;border-radius:14px;max-width:85%;background:#11233d;white-space:pre-line}
+#chat p.moi{align-self:flex-end;background:#1565b8}
+form{display:flex;gap:8px;padding:10px 0}
+input{flex:1;min-width:0;font-size:17px;padding:12px;border-radius:12px;border:1px solid #2b5380;background:#0c1b31;color:inherit}
+button{font-size:17px;padding:0 16px;border:0;border-radius:12px;background:#49c6ff;color:#06101f;font-weight:600}
+</style>
+</head>
+<body>
+<header><div id="orbe"></div><h1>JARVIS</h1></header>
+<div id="chat" aria-live="polite"></div>
+<form id="f"><input id="t" placeholder="Écris une demande" autocomplete="off" aria-label="Ta demande"><button>Envoyer</button></form>
+<script>
+const chat=document.getElementById('chat'),champ=document.getElementById('t'),orbe=document.getElementById('orbe');
+function ajouter(texte,moi){const p=document.createElement('p');p.textContent=texte;if(moi)p.className='moi';chat.appendChild(p);chat.scrollTop=chat.scrollHeight}
+function dire(texte){
+  ajouter(texte);
+  if(!window.speechSynthesis)return;
+  speechSynthesis.cancel();
+  const v=new SpeechSynthesisUtterance(texte);v.lang='fr-FR';
+  v.onstart=()=>orbe.classList.add('parle');v.onend=()=>orbe.classList.remove('parle');
+  speechSynthesis.speak(v);
+}
+function lireTaches(){try{return JSON.parse(localStorage.getItem('taches'))||[]}catch(e){return[]}}
+function garderTaches(l){try{localStorage.setItem('taches',JSON.stringify(l))}catch(e){}}
+function repondre(q){
+  const m=q.toLowerCase();let r;
+  if(m.startsWith('ajoute ')){const l=lireTaches();l.push(q.slice(7));garderTaches(l);return "C'est ajouté."}
+  if(m.includes('efface')){garderTaches([]);return 'La liste est vide.'}
+  if(m.includes('liste')||m.includes('tâche')){const l=lireTaches();return l.length?'Voici ta liste :\n'+l.join('\n'):'Ta liste est vide.'}
+  if(r=m.match(/(-?\d+(?:[.,]\d+)?)\s*([+\-*x×\/÷])\s*(-?\d+(?:[.,]\d+)?)/)){
+    const a=+r[1].replace(',','.'),b=+r[3].replace(',','.'),o=r[2];
+    if((o=='/'||o=='÷')&&b==0)return 'On ne peut pas diviser par zéro.';
+    const x=o=='+'?a+b:o=='-'?a-b:(o=='/'||o=='÷')?a/b:a*b;
+    return 'Le résultat est '+String(Math.round(x*1e6)/1e6).replace('.',',')+'.';
+  }
+  if(m.includes('heure'))return 'Il est '+new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'.';
+  if(m.includes('date')||m.includes('jour')&&!m.includes('bonjour'))return 'Nous sommes le '+new Date().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+'.';
+  if(m.includes('bonjour')||m.includes('salut'))return 'Bonjour ! Que puis-je faire pour toi ?';
+  if(m.includes('blague'))return 'Pourquoi les plongeurs plongent-ils en arrière ? Parce que sinon, ils tombent dans le bateau.';
+  return "Je ne sais pas encore répondre à ça. Essaie : l'heure, la date, 12 x 8, ajoute faire mes devoirs, ma liste, efface la liste, une blague.";
+}
+document.getElementById('f').onsubmit=e=>{
+  e.preventDefault();const q=champ.value.trim();if(!q)return;
+  champ.value='';ajouter(q,true);dire(repondre(q));
+};
+ajouter("Bonjour, je suis JARVIS. Demande-moi l'heure, un calcul ou une blague.");
+</script>
+</body>
+</html>
