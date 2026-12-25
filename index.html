@@ -30,6 +30,18 @@ li span{flex:1}
 li.fait span{text-decoration:line-through;opacity:.5}
 label{display:flex;align-items:center;gap:6px}
 .rangee{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+body{background:radial-gradient(circle at 50% 110px,#0d3550,#02070d 420px) no-repeat #02070d}
+#orbe{width:150px;height:150px;border:3px dashed #5ee7ff;background:radial-gradient(circle,#fff,#5ee7ff 16%,#02070d 20%,#02070d 30%,#1aa6d9 34%,#02070d 56%);box-shadow:0 0 36px #16b9e6,inset 0 0 24px #16b9e6;animation:tour 18s linear infinite}
+#orbe.parle{animation:tour 3s linear infinite}
+@keyframes tour{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#orbe,#orbe.parle{animation:none}}
+h1{color:#5ee7ff;text-shadow:0 0 12px #16b9e6;margin-top:8px}
+h2{color:#5ee7ff}
+#rep{background:#071a28;border:1px solid #1aa6d9}
+input{background:#061421;border-color:#17627f}
+button{background:#5ee7ff}
+.second{background:#0b2435;color:#bff4ff;border:1px solid #17627f}
+#rapides{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
 </style>
 </head>
 <body>
@@ -38,6 +50,12 @@ label{display:flex;align-items:center;gap:6px}
 <p id="resume"></p>
 <p id="rep" aria-live="polite">Bonjour ! Ajoute tes activités, je les range par heure.</p>
 
+<div id="rapides">
+<button type="button" class="second" data-q="heure">Heure</button>
+<button type="button" class="second" data-q="planning">Ma journée</button>
+<button type="button" class="second" data-q="blague">Blague</button>
+<button type="button" class="second" data-q="aide">Aide</button>
+</div>
 <h2>Ajouter une activité</h2>
 <form id="ajout">
   <input type="time" id="heure" required aria-label="Heure">
@@ -158,6 +176,7 @@ $('demande').onsubmit=e=>{
 };
 document.addEventListener('visibilitychange',afficher);
 afficher();
+document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{$('q').value=b.dataset.q;$('demande').requestSubmit()});
 </script>
 </body>
 </html>
